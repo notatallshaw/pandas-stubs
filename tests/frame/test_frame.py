@@ -4049,11 +4049,13 @@ def test_interpolate() -> None:
 
 def test_itertuples() -> None:
     # GH 822
-    df = pd.DataFrame({"a": [1, 2, 3, 4], "b": [5, 6, 7, 8]})
+    df = pd.DataFrame({"a": [1, 2, 3, 4], "b": ["w", "x", "y", "z"]})
 
     for item in df.itertuples():
         check(assert_type(item, PandasNamedTuple), tuple)
-        assert_type(item.a, Scalar)
+        check(assert_type(item.a, Any), int)
+        # GH 1892
+        check(assert_type(item.b.upper(), Any), str)
 
 
 @pytest.mark.parametrize("d", [1])
