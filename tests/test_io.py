@@ -1,5 +1,8 @@
 from collections import defaultdict
-from collections.abc import Generator
+from collections.abc import (
+    Generator,
+    Sequence,
+)
 import csv
 from functools import partial
 import io
@@ -10,6 +13,7 @@ from typing import (
     TYPE_CHECKING,
     Any,
     Literal,
+    NamedTuple,
     assert_type,
     get_args,
 )
@@ -1719,6 +1723,39 @@ def test_read_sql_query_with_list_params(tmp_path: Path) -> None:
         ),
         DataFrame,
     )
+
+    def query_with_sequence(params: Sequence[str]) -> None:
+        check(
+            assert_type(
+                read_sql_query(
+                    "select * from test where a = ?", con=con, params=params
+                ),
+                DataFrame,
+            ),
+            DataFrame,
+        )
+
+    query_with_sequence(("x",))
+
+    class NamedParams(NamedTuple):
+        a: str
+
+    check(
+        assert_type(
+            read_sql_query(
+                "select * from test where a = ?", con=con, params=NamedParams("x")
+            ),
+            DataFrame,
+        ),
+        DataFrame,
+    )
+    check(
+        assert_type(
+            read_sql_query("select * from test where a = ?", con=con, params=[b"x"]),
+            DataFrame,
+        ),
+        DataFrame,
+    )
     con.close()
 
 
@@ -1734,7 +1771,18 @@ def test_read_sql_params_invalid_usage(tmp_path: Path) -> None:
         read_sql_query("select * from test where a in ?", con=con, params=values)  # type: ignore[call-overload] # pyright: ignore[reportArgumentType] # pyrefly: ignore[no-matching-overload] # ty: ignore[invalid-argument-type]
         read_sql_query("select * from test where a in :a", con=con, params=set_valued)  # type: ignore[arg-type] # pyright: ignore[reportArgumentType] # pyrefly: ignore[no-matching-overload] # ty: ignore[invalid-argument-type]
         read_sql_query("select * from test where a in :a", con=con, params=nested)  # type: ignore[arg-type] # pyright: ignore[reportArgumentType] # pyrefly: ignore[no-matching-overload] # ty: ignore[invalid-argument-type]
-        read_sql_query("select * from test where a = ?", con=con, params=[{1, 2}])  # type: ignore[list-item] # pyright: ignore[reportArgumentType] # pyrefly: ignore[no-matching-overload] # ty: ignore[invalid-argument-type]
+        set_elements: list[set[int]] = [{1, 2}]
+        read_sql_query("select * from test where a = ?", con=con, params=set_elements)  # type: ignore[arg-type] # pyright: ignore[reportArgumentType] # pyrefly: ignore[no-matching-overload] # ty: ignore[invalid-argument-type]
+        # mypy and ty do not check the elements of a list display, GH 1609
+        read_sql_query(  # pyrefly: ignore[no-matching-overload]
+            "select * from test where a = ?",
+            con=con,
+            params=[{1, 2}],  # pyright: ignore[reportArgumentType]
+        )
+        read_sql_query("select * from test where a = ?", con=con, params="x")  # type: ignore[call-overload] # pyright: ignore[reportArgumentType] # pyrefly: ignore[no-matching-overload] # ty: ignore[invalid-argument-type]
+        read_sql_query("select * from test where a = ?", con=con, params=b"x")  # type: ignore[call-overload] # pyright: ignore[reportArgumentType] # pyrefly: ignore[no-matching-overload] # ty: ignore[invalid-argument-type]
+        read_sql("select * from test where a = ?", con=con, params="x")  # type: ignore[call-overload] # pyright: ignore[reportArgumentType] # pyrefly: ignore[no-matching-overload] # ty: ignore[invalid-argument-type]
+        read_sql("select * from test where a = ?", con=con, params=b"x")  # type: ignore[call-overload] # pyright: ignore[reportArgumentType] # pyrefly: ignore[no-matching-overload] # ty: ignore[invalid-argument-type]
     con.close()
 
 
