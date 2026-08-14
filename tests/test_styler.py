@@ -22,7 +22,10 @@ from pandas import (
 from pandas.api.typing.aliases import Scalar
 import pytest
 
-from tests import check
+from tests import (
+    TYPE_CHECKING_INVALID_USAGE,
+    check,
+)
 from tests._typing import np_ndarray_str
 
 from pandas.io.formats.style import Styler
@@ -251,6 +254,42 @@ def test_subset() -> None:
     check(assert_type(DF.style.highlight_min(subset=IndexSlice[1:2]), Styler), Styler)
     check(assert_type(DF.style.highlight_min(subset=[1]), Styler), Styler)
     check(assert_type(DF.style.highlight_min(subset=DF.columns[1:]), Styler), Styler)
+
+    # GH 1893
+    check(
+        assert_type(DF.style.format("{:.2f}", subset=IndexSlice[[0], :]), Styler),
+        Styler,
+    )
+    check(
+        assert_type(DF.style.format("{:.2f}", subset=(DF["b"] > 0, "b")), Styler),
+        Styler,
+    )
+    check(
+        assert_type(DF.style.format("{:.2f}", subset=(slice(None), ["a"])), Styler),
+        Styler,
+    )
+    check(
+        assert_type(
+            DF.style.format("{:.2f}", subset=(DF.index[:2], DF.columns[:1])), Styler
+        ),
+        Styler,
+    )
+    check(
+        assert_type(DF.style.highlight_max(subset=([0, 1], ["a", "b"])), Styler), Styler
+    )
+    check(
+        assert_type(DF.style.highlight_max(subset=(slice(0, 2), "a")), Styler), Styler
+    )
+    check(assert_type(DF.style.highlight_max(subset=(0, "a")), Styler), Styler)
+
+    midx = pd.MultiIndex.from_product([["x", "y"], ["a", "b"]])
+    mdf = DataFrame({"c": [1, 2, 3, 4]}, index=midx)
+    check(assert_type(mdf.style.hide(subset=(slice(None), ["a"])), Styler), Styler)
+
+    if TYPE_CHECKING_INVALID_USAGE:
+        _0 = DF.style.highlight_max(subset=(DF, DF))  # type: ignore[arg-type] # pyright: ignore[reportArgumentType] # pyrefly: ignore[bad-argument-type] # ty: ignore[invalid-argument-type]
+        _1 = DF.style.format("{:.2f}", subset=({"a": 1}, "b"))  # type: ignore[arg-type] # pyright: ignore[reportArgumentType] # pyrefly: ignore[bad-argument-type] # ty: ignore[invalid-argument-type]
+        _2 = DF.style.highlight_min(subset=({0, 1}, "b"))  # type: ignore[arg-type] # pyright: ignore[reportArgumentType] # pyrefly: ignore[bad-argument-type] # ty: ignore[invalid-argument-type]
 
 
 def test_styler_columns_and_index() -> None:
