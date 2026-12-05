@@ -18,8 +18,9 @@ from jinja2.environment import (
 from jinja2.loaders import FileSystemLoader
 from pandas import Index
 
-# The class is private in pandas implementation. We have to ignore the private usage in the stubs.
+# The classes are private in pandas implementation. We have to ignore the private usage in the stubs.
 from pandas.core.indexing import _IndexSlice  # pyright: ignore[reportPrivateUsage]
+from pandas.core.indexing import _IndexSliceTuple  # pyright: ignore[reportPrivateUsage]
 
 from pandas._typing import (
     Axis,
@@ -48,7 +49,7 @@ class StyleExportDict(TypedDict, total=False):
     css: dict[str, str | int]
 
 CSSStyles: TypeAlias = list[CSSDict]
-Subset: TypeAlias = _IndexSlice | slice | tuple[slice, ...] | list[HashableT] | Index
+Subset: TypeAlias = _IndexSlice | slice | _IndexSliceTuple | list[HashableT] | Index
 
 class StylerRenderer:
     loader: FileSystemLoader
