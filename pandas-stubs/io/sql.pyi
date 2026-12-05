@@ -9,8 +9,11 @@ import sqlite3
 from typing import (
     Any,
     Literal,
+    Protocol,
     TypeAlias,
+    TypeVar,
     overload,
+    type_check_only,
 )
 
 from pandas.core.frame import DataFrame
@@ -40,7 +43,21 @@ _SQLStatement: TypeAlias = (
 
 _SQLBindValue: TypeAlias = Scalar | Sequence[Scalar | None] | None
 
-_SQLParams: TypeAlias = Sequence[_SQLBindValue] | Mapping[str, _SQLBindValue]
+_T_co = TypeVar("_T_co", covariant=True)
+
+# A bare str or bytes must not match: they bind one character or one integer
+# per placeholder. SequenceNotStr, used below for index_label, is not reusable
+# here: it also rejects Sequence, deque, range and sqlite3.Row. Drop count and
+# mypy rejects a mapping that mixes a scalar and a sequence; type it object and
+# list[str] stops matching. Its Any carries pandas-dev/pandas-stubs#1609.
+@type_check_only
+class _SQLParamSeq(Protocol[_T_co]):
+    def __getitem__(self, index: int, /) -> _T_co: ...
+    def __contains__(self, value: object, /) -> bool: ...
+    def __len__(self) -> int: ...
+    def count(self, value: Any, /) -> int: ...
+
+_SQLParams: TypeAlias = _SQLParamSeq[_SQLBindValue] | Mapping[str, _SQLBindValue]
 
 @overload
 def read_sql_table(
